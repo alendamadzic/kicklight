@@ -234,3 +234,14 @@ export const EFFECT_GUIDE: GuideSection[] = [
     ],
   },
 ];
+
+/** Every moment that can be switched off in the guide: the rows that play an effect. */
+export const SWITCHABLE_MOMENTS: string[] = EFFECT_GUIDE.flatMap((s) =>
+  s.entries.filter((e) => e.plays).map((e) => e.event),
+);
+
+/** How many of the switchable moments are on, given the muted list. */
+export function momentsOn(muted: readonly string[]): number {
+  const off = new Set(muted);
+  return SWITCHABLE_MOMENTS.filter((m) => !off.has(m)).length;
+}

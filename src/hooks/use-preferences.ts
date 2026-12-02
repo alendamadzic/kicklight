@@ -18,6 +18,8 @@ export interface Preferences {
   strip_reversed: boolean;
   /** Strip colour choices keyed by team id. */
   kit_overrides: KitOverrides;
+  /** Moments switched off in the lights guide: event types, plus "nerves". */
+  muted_effects: string[];
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -28,6 +30,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   auto_start: false,
   strip_reversed: false,
   kit_overrides: {},
+  muted_effects: [],
 };
 
 /** Signed-out choices live under the bare key; each account gets its own copy. */

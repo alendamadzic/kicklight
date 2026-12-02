@@ -5,7 +5,7 @@ import type { PauseReason } from "@/lib/api-types";
 import { isBridgeUnauthorized, isUnreachable } from "@/lights/errors";
 import type { LightTransport } from "@/lights/transport";
 import { processSession, type SessionRow } from "./session";
-import { parseKitOverrides } from "./validate";
+import { parseKitOverrides, parseMutedEffects } from "./validate";
 
 // Runs every due session once. Shared by the cloud cron route and the local in-process loop.
 
@@ -69,12 +69,13 @@ export async function runDueSessions(
         }
         const { data: pref } = await admin
           .from("preferences")
-          .select("kit_overrides")
+          .select("kit_overrides, muted_effects")
           .eq("user_id", s.user_id)
           .maybeSingle();
         const r = await processSession(row, {
           transport,
           kitOverrides: parseKitOverrides(pref?.kit_overrides),
+          mutedEffects: parseMutedEffects(pref?.muted_effects),
           fetchMatch: opts.fetchMatch,
           now: Date.now,
           sleep: (ms) => new Promise((res) => setTimeout(res, ms)),

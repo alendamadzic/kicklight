@@ -6,6 +6,7 @@ import {
   parseFireEffect,
   parseIdentifyLight,
   parseKitOverrides,
+  parseMutedEffects,
   parseSelectLight,
   parseSetBrightness,
   parseSetLights,
@@ -151,5 +152,15 @@ describe("parseKitOverrides", () => {
   test("non-objects become empty", () => {
     expect(parseKitOverrides(null)).toEqual({});
     expect(parseKitOverrides(["primary"])).toEqual({});
+  });
+});
+
+describe("parseMutedEffects", () => {
+  test("keeps event keys and drops the rest", () => {
+    expect(parseMutedEffects(["corner", "nerves", 3, "Bad Key", null])).toEqual(
+      ["corner", "nerves"],
+    );
+    expect(parseMutedEffects(null)).toEqual([]);
+    expect(parseMutedEffects({ corner: true })).toEqual([]);
   });
 });

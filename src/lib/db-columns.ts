@@ -3,7 +3,7 @@
 
 /** `preferences` (own row). */
 export const PREFERENCE_COLUMNS =
-  "followed_teams, tv_delay_ms, brightness, default_stat, auto_start, strip_reversed, kit_overrides";
+  "followed_teams, tv_delay_ms, brightness, default_stat, auto_start, strip_reversed, kit_overrides, muted_effects";
 
 /** `sessions` (own rows). */
 export const SESSION_COLUMNS =

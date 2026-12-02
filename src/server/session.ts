@@ -53,6 +53,8 @@ export interface SessionDeps {
   publish?: (mirror: SessionMirror) => Promise<void>;
   /** The viewer's strip colour choices, applied before clash detection. */
   kitOverrides?: KitOverrides;
+  /** Moments the viewer switched off (event types, plus "nerves"). */
+  mutedEffects?: readonly string[];
 }
 
 export interface SessionUpdate {
@@ -277,6 +279,7 @@ export async function processSession(
       now: pollAt,
       delayMs: row.delay_ms,
       horizonMs,
+      muted: deps.mutedEffects,
     });
     state = result.state;
     activeStat = result.activeStat;

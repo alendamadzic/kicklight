@@ -171,12 +171,16 @@ export function useDemoEngine(options?: {
   kitOverrides?: KitOverrides;
   /** The match a "this match only" kit choice is keyed to. */
   matchId?: string;
+  /** Moments the viewer switched off; read on every tick, so a change applies at once. */
+  muted?: readonly string[];
   onCommand?: (c: DemoCommand) => void;
 }) {
   const scenarioId = options?.scenarioId ?? DEFAULT_SCRIPT.id;
   const onCommandRef = useRef(options?.onCommand);
+  const mutedRef = useRef(options?.muted);
   useEffect(() => {
     onCommandRef.current = options?.onCommand;
+    mutedRef.current = options?.muted;
   });
 
   // Only the scenario resets the engine; the other options seed it.
@@ -301,6 +305,7 @@ export function useDemoEngine(options?: {
         events,
         now: eng.startMs + eng.minute * 60_000,
         delayMs: 0,
+        muted: mutedRef.current,
       });
       eng.state = res.state;
       eng.activeStat = res.activeStat;

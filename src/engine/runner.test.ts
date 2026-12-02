@@ -171,6 +171,60 @@ describe("runner", () => {
     );
   });
 
+  test("a muted moment is skipped and stays skipped once it's switched back on", () => {
+    const corner: MatchEvent = {
+      id: "c1",
+      type: "corner",
+      side: "home",
+      minute: 30,
+      wallclock: NOW,
+    };
+    const input = {
+      snapshot: snap(),
+      events: [corner, goal("g1", NOW)],
+      now: NOW,
+      delayMs: 0,
+      horizonMs: 60_000,
+      muted: ["corner"],
+    };
+    const r = tick(initialState(), input);
+    const effects = r.commands.filter((c) => c.item.kind === "effect");
+    expect(
+      effects.map((c) => c.item.kind === "effect" && c.item.effect),
+    ).toEqual(["goal"]);
+    const again = tick(r.state, { ...input, now: NOW + 1_000, muted: [] });
+    expect(again.commands.some((c) => c.item.kind === "effect")).toBe(false);
+  });
+
+  test("nerves can be switched off", () => {
+    const tense = snap({
+      phase: "second_half",
+      minute: 92,
+      score: { home: 1, away: 0 },
+    });
+    const on = tick(initialState(), {
+      snapshot: tense,
+      events: [],
+      now: NOW,
+      delayMs: 0,
+      horizonMs: 60_000,
+    });
+    const off = tick(initialState(), {
+      snapshot: tense,
+      events: [],
+      now: NOW,
+      delayMs: 0,
+      horizonMs: 60_000,
+      muted: ["nerves"],
+    });
+    const nerves = (r: typeof on) =>
+      r.commands.filter(
+        (c) => c.item.kind === "effect" && c.item.effect === "nerves",
+      ).length;
+    expect(nerves(on)).toBeGreaterThan(0);
+    expect(nerves(off)).toBe(0);
+  });
+
   test("an own goal lights the other team's colour", () => {
     const r = tick(initialState(), {
       snapshot: snap(),

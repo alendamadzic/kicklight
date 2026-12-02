@@ -113,6 +113,14 @@ export function parseIdentifyLight(b: Body): IdentifyLightBody | null {
 }
 
 /** Keeps only well-formed kit choices from stored preferences JSON. */
+/** The moments a viewer switched off: a list of short event keys, anything else dropped. */
+export function parseMutedEffects(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (v): v is string => typeof v === "string" && /^[a-z_]{1,32}$/.test(v),
+  );
+}
+
 export function parseKitOverrides(raw: unknown): KitOverrides {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   return Object.fromEntries(

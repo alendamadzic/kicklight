@@ -79,9 +79,9 @@ Server-only modules start with `import "server-only"`. Pure modules that tests i
 | `/remote` | The running lights, or your teams' next match when nothing is on |
 | `/match/[league]/[id]` | The remote for one match (preview with the lights off until started) |
 | `/setup` | Your strip, teams and strip colours, lights defaults, device, account (`/settings` redirects here) |
+| `/setup/lights` | What the lights do: every event, what sets it off and what the strip does, each playable on a preview strip and switchable on or off for matches (the ⓘ in the top bar, and Setup → Moments; `/lights` redirects here) |
 | `/onboarding` | Setup flow: email (code or link), link Hue, pick the strip, test it |
 | `/demo` | A scripted match run entirely in the browser, with captions and the event pad |
-| `/lights` | What the lights do: every event, what sets it off and what the strip does, each playable on a preview strip (the ⓘ in the top bar) |
 
 ## UI language
 
@@ -109,10 +109,12 @@ Server-only modules start with `import "server-only"`. Pure modules that tests i
 
 - `preferences` (own row): `followed_teams text[]`, `tv_delay_ms`, `brightness`, `default_stat`, `auto_start`,
   `strip_reversed` (strip runs right to left; flips every gradient at the transport), `kit_overrides jsonb`
-  (`{ [key]: "primary" | "alternate" | "#rrggbb" }`). A bare team id is the every-match choice from Setup and
+  (`{ [key]: "primary" | "alternate" | "#rrggbb" }`), `muted_effects text[]` (moments switched off on
+  `/setup/lights`, by event type plus `nerves`; the runner skips them, the demo too, but the event pad and
+  the guide's previews still play them). A bare team id is the every-match choice from Setup and
   still gives way to clash detection; `"<eventId>:<teamId>"` is a this-match-only choice from tapping a team on
-  the remote's score bug, wins over it and is pinned (the clash rule never switches it). Brightness, direction
-  and kit choices are read fresh on every pass; a kit change repaints the strip straight away.
+  the remote's score bug, wins over it and is pinned (the clash rule never switches it). Brightness, direction,
+  kit choices and muted moments are read fresh on every pass; a kit change repaints the strip straight away.
 - `hue_links` (own row, read only): `transport`, `light_id`, `light_name`, `bridge_id`, `token_expires_at`.
 - `sessions` (own rows): subscribe to the live row over Realtime (`hooks/use-live-session.ts` keeps one
   shared subscription). `snapshot` is a `SessionMirror` (see `src/lib/api-types.ts`), including Auto's

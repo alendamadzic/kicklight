@@ -53,6 +53,7 @@ export function DemoView() {
     autoplay: true,
     speed: 60,
     kitOverrides: prefs.kit_overrides,
+    muted: prefs.muted_effects,
     onCommand: sender.send,
   });
 
@@ -386,7 +387,7 @@ export function DemoView() {
                 fire any moment on the strip
               </span>
               <Link
-                href="/lights"
+                href="/setup/lights"
                 className="ml-2 font-normal text-muted-foreground underline underline-offset-2 hover:text-foreground"
               >
                 What each one means

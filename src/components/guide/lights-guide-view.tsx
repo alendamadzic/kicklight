@@ -1,6 +1,6 @@
 "use client";
 
-import { PlayIcon, SendIcon } from "lucide-react";
+import { ChevronLeftIcon, PlayIcon, SendIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +18,9 @@ import { usePreferences } from "@/hooks/use-preferences";
 import {
   EFFECT_GUIDE,
   type GuideEntry,
+  momentsOn,
   SPLIT_CAPTION,
+  SWITCHABLE_MOMENTS,
 } from "@/lib/effect-copy";
 import { EFFECT_TINT } from "@/lib/ticker";
 import { cn } from "@/lib/utils";
@@ -26,11 +28,21 @@ import { cn } from "@/lib/utils";
 const other = (s: Side): Side => (s === "home" ? "away" : "home");
 
 /**
- * "What the lights do": every match event, what sets it off and what the strip does,
- * each one playable on a preview strip (and, if you like, on your own lights).
+ * "What the lights do", under Setup: every match event, what sets it off and what the
+ * strip does, each one playable on a preview strip (and, if you like, on your own lights),
+ * with a switch for whether it plays during matches.
  */
 export function LightsGuideView() {
-  const { prefs } = usePreferences();
+  const { prefs, update } = usePreferences();
+  const muted = new Set(prefs.muted_effects);
+  const setMoment = (event: string, on: boolean) => {
+    const next = new Set(prefs.muted_effects);
+    if (on) next.delete(event);
+    else next.add(event);
+    update({ muted_effects: [...next] });
+  };
+  const onCount = momentsOn(prefs.muted_effects);
+  const total = SWITCHABLE_MOMENTS.length;
   const { script, colors, frame, playing, play, stop } = useEffectPreview(
     prefs.kit_overrides,
   );
@@ -126,16 +138,34 @@ export function LightsGuideView() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">
-          Lights guide
-        </p>
+        <Link
+          href="/setup"
+          className="-ml-1 flex w-fit items-center gap-0.5 rounded-md py-1 pr-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronLeftIcon className="size-4" />
+          Setup
+        </Link>
         <h1 className="kl-headline text-4xl sm:text-5xl">
           What the <span className="text-amber">lights</span> do
         </h1>
         <p className="max-w-[60ch] text-sm text-muted-foreground">
           Between moments your strip shows both kits, split by the stat you
           follow. When something happens, it plays one of these. Tap play to see
-          any of them.
+          any of them, and switch off any you&apos;d rather your strip sat out.
+        </p>
+        <p className="text-sm font-semibold tabular-nums">
+          {onCount === total
+            ? `All ${total} moments on`
+            : `${onCount} of ${total} moments on`}
+          {onCount !== total ? (
+            <button
+              type="button"
+              onClick={() => update({ muted_effects: [] })}
+              className="ml-3 font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Turn all on
+            </button>
+          ) : null}
         </p>
       </header>
 
@@ -211,6 +241,8 @@ export function LightsGuideView() {
                     onPlay={(v) => fire(entry, v)}
                     onStop={stop}
                     teamColor={swatchFor(entry)}
+                    enabled={!muted.has(entry.event)}
+                    onEnabledChange={(on) => setMoment(entry.event, on)}
                   />
                 ))}
               </ul>

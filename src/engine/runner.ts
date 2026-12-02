@@ -54,6 +54,11 @@ export interface TickInput {
   delayMs: number;
   /** Return commands due up to now + horizon so a caller can sleep until each `at`. */
   horizonMs?: number;
+  /**
+   * Moments the viewer switched off in the lights guide, by event type (plus "nerves").
+   * They're still seen, so switching one back on mid-match doesn't replay old ones.
+   */
+  muted?: readonly string[];
 }
 
 export interface TickResult {
@@ -128,6 +133,7 @@ function effectFor(
 
 export function tick(prev: RunnerState, input: TickInput): TickResult {
   const { snapshot, events, now, delayMs, horizonMs = 0 } = input;
+  const muted = new Set(input.muted ?? []);
   let state: RunnerState = { ...prev, seen: [...prev.seen] };
   const seen = new Set(state.seen);
   let pending = state.pending;
@@ -139,7 +145,7 @@ export function tick(prev: RunnerState, input: TickInput): TickResult {
     if (seen.has(e.id)) continue;
     seen.add(e.id);
     const at = e.wallclock + delayMs;
-    if (at < now - maxAge) continue;
+    if (at < now - maxAge || muted.has(e.type)) continue;
     const fx = effectFor(e);
     if (!fx || isRepeat(recentFx, fx, e)) continue;
     recentFx.push({ ...fx, minute: e.minute, at: now, source: e.source });
@@ -218,6 +224,7 @@ export function tick(prev: RunnerState, input: TickInput): TickResult {
   const oneGoal = Math.abs(snapshot.score.home - snapshot.score.away) === 1;
   if (
     oneGoal &&
+    !muted.has("nerves") &&
     (snapshot.phase === "second_half" || snapshot.phase === "extra_time") &&
     (snapshot.minute ?? 0) >= 90
   ) {

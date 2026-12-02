@@ -136,14 +136,16 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             <PathAware
               render={(pathname) => (
                 <Link
-                  href="/lights"
+                  href="/setup/lights"
                   aria-label="What the lights do"
-                  aria-current={pathname === "/lights" ? "page" : undefined}
+                  aria-current={
+                    pathname === "/setup/lights" ? "page" : undefined
+                  }
                   title="What the lights do"
                   className={cn(
                     buttonVariants({ variant: "ghost", size: "icon" }),
                     "size-10 rounded-lg",
-                    pathname === "/lights"
+                    pathname === "/setup/lights"
                       ? "text-amber"
                       : "text-muted-foreground hover:text-foreground",
                   )}
