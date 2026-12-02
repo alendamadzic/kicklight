@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Rgb } from "@/engine/colors";
 import type { DemoCommand } from "@/hooks/use-demo-engine";
+import { useHueStatus } from "@/hooks/use-hue-status";
 import { ApiRequestError, api } from "@/lib/api";
 import type { FireEffectBody, SetLightsBody } from "@/lib/api-types";
 import { restingPoints } from "@/lights/render";
@@ -117,4 +118,15 @@ export function useLightSender() {
   );
 
   return { enabled, setEnabled, send, busy };
+}
+
+/**
+ * The name of the strip this account has linked and chosen, or null. Pages that play
+ * effects (the guide, the demo) play them on it too whenever there is one.
+ */
+export function useLinkedStrip(): string | null {
+  const { result } = useHueStatus();
+  if (result.phase !== "ok") return null;
+  const { linked, lightId, lightName } = result.status;
+  return linked && lightId ? (lightName ?? "your strip") : null;
 }

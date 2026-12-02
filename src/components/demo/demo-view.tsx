@@ -5,12 +5,10 @@ import {
   PauseIcon,
   PlayIcon,
   RotateCcwIcon,
-  SendIcon,
   SkipForwardIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { EventPad } from "@/components/demo/event-pad";
 import { MomentOverlay } from "@/components/match/moment-overlay";
 import { OnscreenBug } from "@/components/match/score-bug";
@@ -20,7 +18,6 @@ import { Ticker } from "@/components/match/ticker";
 import { VirtualStrip } from "@/components/strip/virtual-strip";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { rgbToHex } from "@/engine/colors";
 import { SCENARIOS } from "@/engine/feed/scenarios";
@@ -28,7 +25,8 @@ import type { Side } from "@/engine/model";
 import { STAT_MODES, type StatKey, statLabel } from "@/engine/stats";
 import { type DemoSpeed, useDemoEngine } from "@/hooks/use-demo-engine";
 import { useDevicePrefs } from "@/hooks/use-device-prefs";
-import { useLightSender } from "@/hooks/use-light-sender";
+import { useLightSender, useLinkedStrip } from "@/hooks/use-light-sender";
+import { useLiveSession } from "@/hooks/use-live-session";
 import { useMomentFx } from "@/hooks/use-moment-fx";
 import { useMomentToasts } from "@/hooks/use-moment-toasts";
 import { usePreferences } from "@/hooks/use-preferences";
@@ -72,6 +70,19 @@ export function DemoView() {
     else setCaption(SPLIT_CAPTION);
   }, [top]);
 
+  // With a strip linked the demo plays on it too, unless it's busy following a live match.
+  const strip = useLinkedStrip();
+  const { session } = useLiveSession();
+  const liveOnStrip = session?.status === "active";
+  const mirror = strip != null && !liveOnStrip;
+  const { setEnabled, send } = sender;
+  useEffect(() => {
+    setEnabled(mirror);
+    if (!mirror) return;
+    const cur = current();
+    if (cur?.cmd) send({ kind: "resting", cmd: cur.cmd, colors: cur.colors });
+  }, [mirror, setEnabled, send, current]);
+
   if (!ui) return <DemoSkeleton />;
 
   const homeHex = rgbToHex(ui.colors.home);
@@ -97,18 +108,6 @@ export function DemoView() {
     const ctx = { snapshot: ui.snapshot, events: ui.events };
     const m = STAT_MODES[key];
     return { share: m.homeShare(ctx), values: m.values?.(ctx) ?? null };
-  };
-
-  const toggleSend = (on: boolean) => {
-    sender.setEnabled(on);
-    if (on) {
-      const cur = current();
-      if (cur?.cmd)
-        sender.send({ kind: "resting", cmd: cur.cmd, colors: cur.colors });
-      toast("Mirroring to your lights", {
-        description: "Every effect from here on hits your real strip.",
-      });
-    }
   };
 
   const label =
@@ -318,48 +317,20 @@ export function DemoView() {
             </ToggleGroup>
           </div>
 
-          {/* Send to my lights */}
-          <div
-            className={cn(
-              "kl-panel flex items-center gap-3 p-4 transition-colors",
-              sender.enabled && "border-amber/60",
-            )}
-          >
-            <SendIcon
-              className={cn(
-                "size-5 shrink-0",
-                sender.enabled ? "text-amber" : "text-muted-foreground",
-              )}
-            />
-            <div className="min-w-0 flex-1">
-              <label
-                htmlFor="send-lights"
-                className="block text-sm font-semibold"
-              >
-                Send to my lights
-              </label>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {sender.enabled
-                  ? sender.busy
-                    ? "Sending to your strip…"
-                    : "Live on your strip. Pad hits and match events are mirrored."
-                  : "Mirror this demo onto your real Hue strip. Needs sign-in and a linked light."}{" "}
-                {!sender.enabled ? (
-                  <Link
-                    href="/onboarding"
-                    className="underline underline-offset-2"
-                  >
-                    Set up
-                  </Link>
-                ) : null}
-              </p>
-            </div>
-            <Switch
-              id="send-lights"
-              checked={sender.enabled}
-              onCheckedChange={toggleSend}
-            />
-          </div>
+          {strip ? (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 rounded-full",
+                  mirror ? "bg-amber" : "bg-muted-foreground",
+                )}
+              />
+              {mirror
+                ? `Playing on ${strip} too.`
+                : `${strip} is following a live match, so the demo stays on screen.`}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">

@@ -10,8 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { rgbToHex } from "@/engine/colors";
 import type { Side } from "@/engine/model";
 import { useEffectPreview } from "@/hooks/use-effect-preview";
-import { useHueStatus } from "@/hooks/use-hue-status";
-import { useLightSender } from "@/hooks/use-light-sender";
+import { useLightSender, useLinkedStrip } from "@/hooks/use-light-sender";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePreferences } from "@/hooks/use-preferences";
 import {
@@ -22,7 +21,6 @@ import {
   SWITCHABLE_MOMENTS,
 } from "@/lib/effect-copy";
 import { EFFECT_TINT } from "@/lib/ticker";
-import { cn } from "@/lib/utils";
 
 const other = (s: Side): Side => (s === "home" ? "away" : "home");
 
@@ -47,10 +45,8 @@ export function LightsGuideView() {
   );
   const [side, setSide] = useState<Side>("home");
   const sender = useLightSender();
-  // With a strip linked, every example you play also plays on it. No switch: that's the point.
-  const { result: hue } = useHueStatus();
-  const connected =
-    hue.phase === "ok" && hue.status.linked && hue.status.lightId != null;
+  // With a strip linked, every example you play also plays on it.
+  const connected = useLinkedStrip() != null;
   const { setEnabled } = sender;
   useEffect(() => {
     setEnabled(connected);

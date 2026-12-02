@@ -54,6 +54,6 @@ Callback URL must be exactly `https://kicklight.alen.world/api/hue/oauth/callbac
 ## 4. Smoke test
 
 1. Sign in with a magic link, link Hue, pick the strip, run the strip test.
-2. Open `/demo`, turn on "Send to my lights".
+2. Open `/demo`: with a strip linked it plays on your lights straight away.
 3. Start the "Derby day" replay from a match page: the strip should follow it in about 95 s.
 4. Supabase → Logs / Vercel runtime logs: `/api/cron/tick` returning `{processed, failed:0}`.
