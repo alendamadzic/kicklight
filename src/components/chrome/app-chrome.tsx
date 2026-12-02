@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  InfoIcon,
   SlidersHorizontalIcon,
   TvMinimalIcon,
   TvMinimalPlayIcon,
@@ -133,27 +132,6 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             />
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <PathAware
-              render={(pathname) => (
-                <Link
-                  href="/setup/lights"
-                  aria-label="What the lights do"
-                  aria-current={
-                    pathname === "/setup/lights" ? "page" : undefined
-                  }
-                  title="What the lights do"
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "icon" }),
-                    "size-10 rounded-lg",
-                    pathname === "/setup/lights"
-                      ? "text-amber"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <InfoIcon className="size-5" />
-                </Link>
-              )}
-            />
             <AuthLink />
           </div>
         </div>

@@ -1,17 +1,16 @@
 "use client";
 
-import { ChevronLeftIcon, PlayIcon, SendIcon } from "lucide-react";
+import { ChevronLeftIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { EffectCard } from "@/components/guide/effect-card";
 import { SideToggle } from "@/components/match/side-toggle";
 import { VirtualStrip } from "@/components/strip/virtual-strip";
 import { buttonVariants } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { rgbToHex } from "@/engine/colors";
 import type { Side } from "@/engine/model";
-import { PREVIEW_SHARE, useEffectPreview } from "@/hooks/use-effect-preview";
+import { useEffectPreview } from "@/hooks/use-effect-preview";
+import { useHueStatus } from "@/hooks/use-hue-status";
 import { useLightSender } from "@/hooks/use-light-sender";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePreferences } from "@/hooks/use-preferences";
@@ -48,6 +47,14 @@ export function LightsGuideView() {
   );
   const [side, setSide] = useState<Side>("home");
   const sender = useLightSender();
+  // With a strip linked, every example you play also plays on it. No switch: that's the point.
+  const { result: hue } = useHueStatus();
+  const connected =
+    hue.phase === "ok" && hue.status.linked && hue.status.lightId != null;
+  const { setEnabled } = sender;
+  useEffect(() => {
+    setEnabled(connected);
+  }, [connected, setEnabled]);
   const wide = useMediaQuery("(min-width: 1024px)");
 
   const teams = {
@@ -58,11 +65,10 @@ export function LightsGuideView() {
   const sideFor = (entry: GuideEntry, variant: "main" | "draw") => {
     if (entry.colour === "winner") return variant === "draw" ? null : side;
     if (entry.colour === "match") return null;
-    return entry.plays?.otherSide ? other(side) : side;
+    return entry.plays.otherSide ? other(side) : side;
   };
 
   const fire = (entry: GuideEntry, variant: "main" | "draw") => {
-    if (!entry.plays) return;
     const fxSide = sideFor(entry, variant);
     play(`${entry.event}:${variant}`, entry.plays.effect, fxSide);
     sender.send({
@@ -73,67 +79,15 @@ export function LightsGuideView() {
     });
   };
 
-  const toggleSend = (on: boolean) => {
-    sender.setEnabled(on);
-    if (on) {
-      sender.send({
-        kind: "resting",
-        cmd: { kind: "split", homeShare: PREVIEW_SHARE },
-        colors,
-      });
-      toast("Playing on your lights too", {
-        description: "Every example you play from here hits your real strip.",
-      });
-    }
-  };
-
   const [playingEvent, playingVariant] = playing?.id.split(":") ?? [];
   const playingEntry = EFFECT_GUIDE.flatMap((s) => s.entries).find(
     (e) => e.event === playingEvent,
   );
   // Whose colour the row swatches show: the side each entry would play for.
   const swatchFor = (entry: GuideEntry) => {
-    const s = entry.plays?.otherSide ? other(side) : side;
+    const s = entry.plays.otherSide ? other(side) : side;
     return teams[s].color;
   };
-
-  const sendPanel = (
-    <div
-      className={cn(
-        "kl-panel flex items-center gap-3 p-4 transition-colors",
-        sender.enabled && "border-amber/60",
-      )}
-    >
-      <SendIcon
-        className={cn(
-          "size-5 shrink-0",
-          sender.enabled ? "text-amber" : "text-muted-foreground",
-        )}
-      />
-      <div className="min-w-0 flex-1">
-        <label htmlFor="guide-send" className="block text-sm font-semibold">
-          Play on my lights too
-        </label>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {sender.enabled
-            ? sender.busy
-              ? "Sending to your strip…"
-              : "Live on your strip. Each example you play is sent to it."
-            : "Try each one on your real Hue strip. Needs sign-in and a linked light."}{" "}
-          {!sender.enabled ? (
-            <Link href="/onboarding" className="underline underline-offset-2">
-              Set up
-            </Link>
-          ) : null}
-        </p>
-      </div>
-      <Switch
-        id="guide-send"
-        checked={sender.enabled}
-        onCheckedChange={toggleSend}
-      />
-    </div>
-  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -151,7 +105,9 @@ export function LightsGuideView() {
         <p className="max-w-[60ch] text-sm text-muted-foreground">
           Between moments your strip shows both kits, split by the stat you
           follow. When something happens, it plays one of these. Tap play to see
-          any of them, and switch off any you&apos;d rather your strip sat out.
+          any of them
+          {connected ? " (it plays on your strip too)" : ""}, and switch off any
+          you&apos;d rather your strip sat out.
         </p>
         <p className="text-sm font-semibold tabular-nums">
           {onCount === total
@@ -187,7 +143,7 @@ export function LightsGuideView() {
                     className="kl-display kl-fx-flash text-center text-[clamp(1rem,4.5vw,2rem)] leading-none"
                     style={{
                       color: "#fff",
-                      textShadow: `0 0 18px ${EFFECT_TINT[playingEntry.plays?.effect ?? ""] ?? "#fff"}`,
+                      textShadow: `0 0 18px ${EFFECT_TINT[playingEntry.plays.effect] ?? "#fff"}`,
                     }}
                   >
                     {playingEntry.label}
@@ -204,16 +160,13 @@ export function LightsGuideView() {
             label="Play for which team"
           />
           {wide ? (
-            <>
-              <p className="flex gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
-                <span
-                  aria-hidden
-                  className="w-1.5 shrink-0 rounded-full bg-amber"
-                />
-                <span>{SPLIT_CAPTION}</span>
-              </p>
-              {sendPanel}
-            </>
+            <p className="flex gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
+              <span
+                aria-hidden
+                className="w-1.5 shrink-0 rounded-full bg-amber"
+              />
+              <span>{SPLIT_CAPTION}</span>
+            </p>
           ) : null}
         </div>
 
@@ -248,8 +201,6 @@ export function LightsGuideView() {
               </ul>
             </section>
           ))}
-
-          {wide ? null : sendPanel}
 
           <Link
             href="/demo"

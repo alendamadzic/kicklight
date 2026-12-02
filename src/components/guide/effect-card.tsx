@@ -45,10 +45,9 @@ export function EffectCard({
   enabled: boolean;
   onEnabledChange: (on: boolean) => void;
 }) {
-  const fx = entry.plays ? EFFECTS[entry.plays.effect] : undefined;
-  const tint = entry.plays
-    ? (EFFECT_TINT[entry.event] ?? EFFECT_TINT[entry.plays.effect] ?? "#8f9bb2")
-    : "var(--muted-foreground)";
+  const fx = EFFECTS[entry.plays.effect];
+  const tint =
+    EFFECT_TINT[entry.event] ?? EFFECT_TINT[entry.plays.effect] ?? "#8f9bb2";
   const swatch =
     entry.colour === "match" || entry.colour === "end" ? tint : teamColor;
   const off = fx && !enabled;

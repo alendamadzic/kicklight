@@ -355,23 +355,6 @@ export function SetupView() {
                 onValueChange={(s) => update({ default_stat: s })}
               />
             </Row>
-            <Link
-              href="/setup/lights"
-              className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">Moments</span>
-                <span className="block text-xs text-muted-foreground">
-                  What each goal, card and whistle does, and which ones play.
-                </span>
-              </span>
-              <span className="text-sm font-medium tabular-nums text-muted-foreground">
-                {momentsOn(prefs.muted_effects) === SWITCHABLE_MOMENTS.length
-                  ? "All on"
-                  : `${momentsOn(prefs.muted_effects)} of ${SWITCHABLE_MOMENTS.length} on`}
-              </span>
-              <ChevronRightIcon className="size-4 text-muted-foreground" />
-            </Link>
             <Row label="Brightness">
               <div className="flex items-center gap-4">
                 <div className="min-w-0 flex-1 py-3">
@@ -424,6 +407,28 @@ export function SetupView() {
               onChange={(v) => update({ auto_start: v })}
             />
           </Block>
+
+          <Link
+            href="/setup/lights"
+            aria-labelledby="s-moments"
+            className="kl-panel group flex items-center gap-4 p-4 transition-colors hover:border-foreground/30"
+          >
+            <span className="min-w-0 flex-1">
+              <span id="s-moments" className="kl-headline block text-2xl">
+                What the lights do
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Every goal, card and whistle, what it looks like on the strip,
+                and which ones play.
+              </span>
+            </span>
+            <span className="text-sm font-medium tabular-nums text-muted-foreground">
+              {momentsOn(prefs.muted_effects) === SWITCHABLE_MOMENTS.length
+                ? "All on"
+                : `${momentsOn(prefs.muted_effects)} of ${SWITCHABLE_MOMENTS.length} on`}
+            </span>
+            <ChevronRightIcon className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
 
           <Block id="s-device" title="On this device">
             <SwitchRow

@@ -79,7 +79,7 @@ Server-only modules start with `import "server-only"`. Pure modules that tests i
 | `/remote` | The running lights, or your teams' next match when nothing is on |
 | `/match/[league]/[id]` | The remote for one match (preview with the lights off until started) |
 | `/setup` | Your strip, teams and strip colours, lights defaults, device, account (`/settings` redirects here) |
-| `/setup/lights` | What the lights do: every event, what sets it off and what the strip does, each playable on a preview strip and switchable on or off for matches (the ⓘ in the top bar, and Setup → Moments; `/lights` redirects here) |
+| `/setup/lights` | What the lights do: every event, what sets it off and what the strip does, each playable on a preview strip and switchable on or off for matches (Setup → What the lights do; `/lights` redirects here). With a strip linked, every example also plays on it |
 | `/onboarding` | Setup flow: email (code or link), link Hue, pick the strip, test it |
 | `/demo` | A scripted match run entirely in the browser, with captions and the event pad |
 

@@ -53,8 +53,8 @@ export interface GuideEntry {
   /** What the strip does. */
   does: string;
   colour: GuideColour;
-  /** The effect it plays, and whether it plays for the other team (own goals). Absent: no effect. */
-  plays?: { effect: EffectKey; otherSide?: boolean };
+  /** The effect it plays, and whether it plays for the other team (own goals). */
+  plays: { effect: EffectKey; otherSide?: boolean };
 }
 
 export interface GuideSection {
@@ -64,9 +64,9 @@ export interface GuideSection {
 }
 
 /**
- * The "What the lights do" guide: every event the feed reports, what triggers it and what
- * the strip does. Mirrors `effectFor` in the runner: own goals and scored penalties fold
- * into a goal, and a few events deliberately do nothing.
+ * The "What the lights do" guide: every event that plays on the strip, what triggers it and
+ * what it does. Mirrors `effectFor` in the runner: own goals and scored penalties fold into
+ * a goal. Second half and an overturned decision deliberately do nothing, so they're left out.
  */
 export const EFFECT_GUIDE: GuideSection[] = [
   {
@@ -213,31 +213,11 @@ export const EFFECT_GUIDE: GuideSection[] = [
       },
     ],
   },
-  {
-    id: "quiet",
-    title: "Quiet on purpose",
-    entries: [
-      {
-        event: "second_half",
-        label: "Second half",
-        when: "The second half kicks off.",
-        does: "No effect. The strip just goes back to the split.",
-        colour: "match",
-      },
-      {
-        event: "var_overturned",
-        label: "Decision overturned",
-        when: "VAR overturns a call.",
-        does: "No effect. Nothing to celebrate, so the strip stays on the split.",
-        colour: "match",
-      },
-    ],
-  },
 ];
 
-/** Every moment that can be switched off in the guide: the rows that play an effect. */
+/** Every moment that can be switched off in the guide. */
 export const SWITCHABLE_MOMENTS: string[] = EFFECT_GUIDE.flatMap((s) =>
-  s.entries.filter((e) => e.plays).map((e) => e.event),
+  s.entries.map((e) => e.event),
 );
 
 /** How many of the switchable moments are on, given the muted list. */
