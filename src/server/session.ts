@@ -55,6 +55,12 @@ export interface SessionDeps {
   kitOverrides?: KitOverrides;
   /** Moments the viewer switched off (event types, plus "nerves"). */
   mutedEffects?: readonly string[];
+  /**
+   * Whether the session is still running. Asked between polls and before a command that had
+   * to wait: once the viewer stops, pauses or switches to another match mid-pass, the pass
+   * stops driving the strip, or it would paint over the restore and the new match.
+   */
+  isLive?: () => Promise<boolean>;
 }
 
 export interface SessionUpdate {
@@ -71,6 +77,8 @@ export interface SessionResult {
   update: SessionUpdate;
   executed: Scheduled<Command>[];
   errors: string[];
+  /** The session stopped running mid-pass (see `isLive`); the strip was left alone from then. */
+  cancelled: boolean;
 }
 
 export const HORIZON_MS = 10_000;
@@ -221,6 +229,17 @@ export async function processSession(
   const executed: Scheduled<Command>[] = [];
   let status: SessionRow["status"] = row.status;
   let ended = false;
+  let cancelled = false;
+  const stillLive = async () => {
+    if (!deps.isLive) return true;
+    try {
+      return await deps.isLive();
+    } catch (e) {
+      // Can't tell: carry on rather than drop a live match.
+      errors.push(`live check: ${(e as Error).message}`);
+      return true;
+    }
+  };
   let parsed: ParsedMatch | null = null;
   let colors: TeamColors | null = null;
   let activeStat = state.stat;
@@ -243,6 +262,10 @@ export async function processSession(
   // seconds of ESPN publishing it. Each poll runs the commands due before the next one; the
   // last poll also covers the gap until the next pass is claimed.
   for (;;) {
+    if (parsed && !(await stillLive())) {
+      cancelled = true;
+      break;
+    }
     const pollAt = now();
     try {
       parsed = await read(pollAt);
@@ -295,24 +318,35 @@ export async function processSession(
       });
     }
 
+    /** Hand the commands from `i` on back to the queue, unplayed and unmirrored. */
+    const handBack = (i: number) => {
+      const rest = result.commands.slice(i);
+      state = {
+        ...state,
+        pending: [...rest, ...state.pending].sort(
+          (a, b) => a.at - b.at || a.seq - b.seq,
+        ),
+      };
+      for (const r of rest) {
+        const m = mirrored.get(r);
+        if (m) recent.splice(recent.indexOf(m), 1);
+      }
+    };
     for (const [i, c] of result.commands.entries()) {
       if (now() >= t0 + BUDGET_MS) {
         // Out of time: hand the rest to the next pass instead of overrunning the route.
-        const rest = result.commands.slice(i);
-        state = {
-          ...state,
-          pending: [...rest, ...state.pending].sort(
-            (a, b) => a.at - b.at || a.seq - b.seq,
-          ),
-        };
-        for (const r of rest) {
-          const m = mirrored.get(r);
-          if (m) recent.splice(recent.indexOf(m), 1);
-        }
+        handBack(i);
         break;
       }
       const wait = c.at - now();
-      if (wait > 0) await sleep(Math.min(wait, HORIZON_MS));
+      if (wait > 0) {
+        await sleep(Math.min(wait, HORIZON_MS));
+        if (!(await stillLive())) {
+          handBack(i);
+          cancelled = true;
+          break;
+        }
+      }
       const cmd = c.item;
       executed.push(c);
       try {
@@ -364,7 +398,7 @@ export async function processSession(
       status = "ended";
       ended = true;
     }
-    if (ended || last) break;
+    if (ended || last || cancelled) break;
     const until = pollAt + POLL_MS - now();
     if (until > 0) await sleep(until);
   }
@@ -395,5 +429,6 @@ export async function processSession(
     },
     executed,
     errors,
+    cancelled,
   };
 }

@@ -6,19 +6,21 @@ import { streamTransportFor } from "./local-streaming";
 /**
  * End the user's live (active or paused) sessions and give the strip back the way it was
  * before kick-off. A running Entertainment stream is stopped first: the bridge ignores
- * REST writes while it streams. Returns how many sessions were ended.
+ * REST writes while it streams. Returns how many sessions were ended, and how the strip looked
+ * before the first of them, so a session started straight after can restore to that.
  */
 export async function endLiveSessions(
   admin: SupabaseClient,
   userId: string,
-): Promise<number> {
+): Promise<{ ended: number; lightSnapshot: unknown }> {
   const { data: live, error } = await admin
     .from("sessions")
     .select("id, light_snapshot")
     .eq("user_id", userId)
-    .in("status", ["active", "paused"]);
+    .in("status", ["active", "paused"])
+    .order("created_at", { ascending: true });
   if (error) throw new Error(`read sessions: ${error.message}`);
-  if (!live?.length) return 0;
+  if (!live?.length) return { ended: 0, lightSnapshot: null };
 
   // Best effort: a strip that can't be reached shouldn't stop the session from ending.
   const transport =
@@ -37,5 +39,8 @@ export async function endLiveSessions(
       live.map((s) => s.id),
     );
   if (endError) throw new Error(`end sessions: ${endError.message}`);
-  return live.length;
+  return {
+    ended: live.length,
+    lightSnapshot: live.find((s) => s.light_snapshot)?.light_snapshot ?? null,
+  };
 }

@@ -397,6 +397,73 @@ describe("processSession (replay)", () => {
     expect(h.now() - t0).toBeLessThan(BUDGET_MS + 7_000);
   });
 
+  test("a session ended mid-pass (a switch to another match) stops driving the strip", async () => {
+    const h = harness();
+    h.deps.fetchMatch = async () => liveMatch("second_half");
+    const t0 = h.now();
+    let live = true;
+    h.deps.isLive = async () => live;
+    const goal = {
+      at: t0 + 2_500,
+      seq: 0,
+      item: {
+        kind: "effect" as const,
+        effect: "goal" as const,
+        side: "home" as const,
+      },
+    };
+    // The viewer picks another match while this pass waits for the goal.
+    const sleep = h.deps.sleep;
+    h.deps.sleep = async (ms) => {
+      await sleep(ms);
+      if (h.now() >= t0 + 2_000) live = false;
+    };
+    const r = await processSession(
+      liveRow(h, { runner_state: { started: true, pending: [goal] } }),
+      h.deps,
+    );
+    expect(r.cancelled).toBe(true);
+    expect(r.executed.some((c) => c.item.kind === "effect")).toBe(false);
+    expect(h.signals).toHaveLength(0);
+    // Handed back unplayed, and the pass stopped polling.
+    expect(r.update.runner_state.pending?.map((c) => c.at)).toContain(
+      t0 + 2_500,
+    );
+    expect(h.now() - t0).toBeLessThan(PASS_MS);
+  });
+
+  test("a session that stays live plays the whole pass", async () => {
+    const h = harness();
+    h.deps.isLive = async () => true;
+    let reads = 0;
+    h.deps.fetchMatch = async () => {
+      reads++;
+      return liveMatch("second_half");
+    };
+    const r = await processSession(
+      liveRow(h, { runner_state: { started: true } }),
+      h.deps,
+    );
+    expect(r.cancelled).toBe(false);
+    expect(reads).toBe(PASS_MS / POLL_MS);
+  });
+
+  test("a failing live check doesn't drop a live match", async () => {
+    const h = harness();
+    h.deps.fetchMatch = async () => liveMatch("second_half");
+    h.deps.isLive = async () => {
+      throw new Error("db down");
+    };
+    const t0 = h.now();
+    const r = await processSession(
+      liveRow(h, { runner_state: { started: true } }),
+      h.deps,
+    );
+    expect(r.cancelled).toBe(false);
+    expect(h.now() - t0).toBeGreaterThanOrEqual(PASS_MS - POLL_MS);
+    expect(r.errors.some((e) => e.startsWith("live check"))).toBe(true);
+  });
+
   test("an unknown scenario fails loudly", async () => {
     const h = harness();
     const row = { ...base(h.now()), event_id: "nope" };

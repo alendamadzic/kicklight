@@ -56,11 +56,14 @@ export async function runDueSessions(
         light_snapshot: s.light_snapshot,
         created_at: Date.parse(s.created_at as string),
       };
+      // Every write below leaves a session the viewer ended alone: switching matches ends this
+      // one while its pass may still be running, and writing it back would bring it back to life.
       const pause = (reason: PauseReason) =>
         admin
           .from("sessions")
           .update({ status: "paused", pause_reason: reason })
-          .eq("id", s.id);
+          .eq("id", s.id)
+          .eq("status", "active");
       try {
         const transport = await opts.transportFor(s.user_id as string);
         if (!transport) {
@@ -79,11 +82,21 @@ export async function runDueSessions(
           fetchMatch: opts.fetchMatch,
           now: Date.now,
           sleep: (ms) => new Promise((res) => setTimeout(res, ms)),
+          isLive: async () => {
+            const { data, error } = await admin
+              .from("sessions")
+              .select("status")
+              .eq("id", s.id)
+              .maybeSingle();
+            if (error) throw new Error(error.message);
+            return data?.status === "active";
+          },
           publish: async (snapshot) => {
             const { error } = await admin
               .from("sessions")
               .update({ snapshot })
-              .eq("id", s.id);
+              .eq("id", s.id)
+              .neq("status", "ended");
             if (error) throw new Error(error.message);
           },
         });
@@ -93,12 +106,15 @@ export async function runDueSessions(
             runner_state: r.update.runner_state,
             snapshot: r.update.snapshot,
             light_snapshot: r.update.light_snapshot,
-            status: r.update.status,
+            // Only the end of the match changes the status here: a pause or stop from the
+            // phone mid-pass must stand.
+            ...(r.update.ended ? { status: r.update.status } : {}),
             pause_reason: null,
             next_due_at: new Date(r.update.next_due_at).toISOString(),
             ...(r.update.ended ? { ended_at: new Date().toISOString() } : {}),
           })
-          .eq("id", s.id);
+          .eq("id", s.id)
+          .neq("status", "ended");
         if (saveError) throw new Error(`save failed: ${saveError.message}`);
         if (r.errors.length)
           console.error("session", s.id, r.errors.join("; "));
@@ -110,7 +126,8 @@ export async function runDueSessions(
           await admin
             .from("sessions")
             .update({ pause_reason: "bridge_unreachable" })
-            .eq("id", s.id);
+            .eq("id", s.id)
+            .eq("status", "active");
         throw e;
       }
     }),

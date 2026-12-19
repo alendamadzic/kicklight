@@ -7,8 +7,8 @@ export async function POST() {
   const { user, response } = await requireUser();
   if (!user) return response;
   try {
-    const stopped = await endLiveSessions(createAdminClient(), user.id);
-    return json({ ok: true, stopped });
+    const { ended } = await endLiveSessions(createAdminClient(), user.id);
+    return json({ ok: true, stopped: ended });
   } catch (e) {
     return apiError("db_error", 500, (e as Error).message);
   }

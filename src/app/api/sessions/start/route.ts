@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     // One live session per user: end the old one (and give the strip back) first.
-    await endLiveSessions(admin, user.id);
+    const { lightSnapshot } = await endLiveSessions(admin, user.id);
 
     // Inserted as the user, so RLS checks it's theirs.
     const supabase = await createClient();
@@ -46,6 +46,15 @@ export async function POST(request: NextRequest) {
       .select("id")
       .single();
     if (error || !data) return apiError("db_error", 500, error?.message);
+    // Switching matches: the strip may still be showing the old one when the first pass
+    // snapshots it, so keep how it looked before the old match started. Stop restores that.
+    if (lightSnapshot != null) {
+      const { error: carryError } = await admin
+        .from("sessions")
+        .update({ light_snapshot: lightSnapshot })
+        .eq("id", data.id);
+      if (carryError) return apiError("db_error", 500, carryError.message);
+    }
     return json({
       sessionId: data.id as string,
     } satisfies StartSessionResponse);
