@@ -17,6 +17,9 @@ export interface TickOptions {
   /** Whether an error means the bridge rejected our credentials; such sessions are paused. */
   isUnauthorized?: (e: unknown) => boolean;
   claimMs?: number;
+  /** The pass's clock. Real time unless a test drives it. */
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface TickSummary {
@@ -80,8 +83,9 @@ export async function runDueSessions(
           kitOverrides: parseKitOverrides(pref?.kit_overrides),
           mutedEffects: parseMutedEffects(pref?.muted_effects),
           fetchMatch: opts.fetchMatch,
-          now: Date.now,
-          sleep: (ms) => new Promise((res) => setTimeout(res, ms)),
+          now: opts.now ?? Date.now,
+          sleep:
+            opts.sleep ?? ((ms) => new Promise((res) => setTimeout(res, ms))),
           isLive: async () => {
             const { data, error } = await admin
               .from("sessions")
