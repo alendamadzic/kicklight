@@ -38,8 +38,10 @@ select vault.create_secret('https://kicklight.alen.world', 'site_url');
 select vault.create_secret('<CRON_SECRET value>', 'cron_secret');
 ```
 
-then apply `supabase/migrations/20261013170000_cron_tick.sql` and
-`supabase/migrations/20261024130000_cron_tick_5s.sql`.
+then apply `supabase/migrations/20261013170000_cron_tick.sql`,
+`supabase/migrations/20261024130000_cron_tick_5s.sql` and
+`supabase/migrations/20261221183000_purge_cron_history.sql` (a daily clear-out of pg_cron's run
+log, which otherwise grows by ~11 MB a day).
 
 While the ball is in play each cron call runs a ~12 s pass that re-reads the feed every 3 s, so
 an event reaches the strip within a few seconds of the feed publishing it.
